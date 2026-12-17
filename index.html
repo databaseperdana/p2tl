@@ -368,29 +368,212 @@
         }
         .btn-foto:hover { background: #dbeafe; }
 
+        /* Responsif Tablet & Handphone */
         @media (max-width: 960px) {
-            .field-layout { grid-template-columns: 1fr; }
-            .field-sidebar-panel { height: 320px; }
-            #fieldMap { height: 460px; }
+            .field-layout {
+                grid-template-columns: 1fr;
+            }
+            .field-sidebar-panel {
+                height: 290px;
+            }
+            #fieldMap {
+                height: 440px;
+            }
         }
+
         @media (max-width: 768px) {
-            .sidebar { width: 74px; }
-            .sidebar .brand-text, .sidebar .nav-label, .sidebar .nav-badge, .sidebar .collapse-label { display: none; }
-            .main-content { margin-left: 74px; width: calc(100% - 74px); padding: 12px; }
-            .pct-switch-wrap { grid-column: span 1; width: 100%; }
+            .sidebar {
+                width: 58px;
+                padding: 12px 6px;
+            }
+            .sidebar .brand-text,
+            .sidebar .nav-label,
+            .sidebar .nav-badge,
+            .sidebar .collapse-label,
+            .sidebar-footer {
+                display: none;
+            }
+            .brand-icon {
+                width: 34px;
+                height: 34px;
+                min-width: 34px;
+                font-size: 17px;
+            }
+            .nav-item {
+                justify-content: center;
+                padding: 10px 0;
+            }
+
+            .main-content {
+                margin-left: 58px;
+                width: calc(100% - 58px);
+                padding: 10px 10px 24px 10px;
+            }
+
+            /* Bar Switch Atas */
+            .top-switch-bar {
+                padding: 10px 12px;
+                gap: 8px;
+                margin-bottom: 12px;
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .top-switch-title {
+                font-size: 13.5px;
+                justify-content: center;
+            }
+            .switch-pill {
+                width: 100%;
+                justify-content: space-between;
+            }
+            .switch-btn {
+                flex: 1;
+                justify-content: center;
+                padding: 8px 6px;
+                font-size: 11.5px;
+                gap: 4px;
+            }
+
+            /* Judul & Subtitle */
+            h1 {
+                font-size: 17px;
+                line-height: 1.25;
+            }
+            .subtitle {
+                font-size: 10.5px;
+                margin-bottom: 12px;
+            }
+
+            /* KPI jadi 2 kolom rapi di HP */
+            .kpi-container {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 8px;
+                margin-bottom: 12px;
+            }
+            .kpi-card {
+                padding: 10px 12px;
+                border-left-width: 4px;
+            }
+            .kpi-title {
+                font-size: 10px;
+            }
+            .kpi-value {
+                font-size: 17px;
+            }
+
+            /* Maps Utama & Maps Petugas */
+            #map {
+                height: 400px;
+                margin-bottom: 12px;
+            }
+            .field-layout {
+                display: flex;
+                flex-direction: column-reverse;
+                gap: 10px;
+            }
+            #fieldMap {
+                height: 420px;
+            }
+            .field-sidebar-panel {
+                height: auto;
+                max-height: 420px;
+            }
+            .field-panel-header {
+                padding: 10px;
+                gap: 6px;
+            }
+            .field-panel-header input,
+            .field-panel-header select {
+                font-size: 13px;
+                padding: 9px 10px;
+            }
+            .field-item {
+                padding: 10px;
+            }
+
+            /* Panel Filter Analisa Data */
+            .card {
+                padding: 12px;
+            }
+            .filter-panel {
+                grid-template-columns: 1fr;
+                padding: 12px;
+                gap: 8px;
+            }
+            .pct-switch-wrap {
+                grid-column: span 1;
+                width: 100%;
+                justify-content: space-between;
+                padding: 4px 6px;
+            }
+            .pct-switch-label {
+                font-size: 11px;
+            }
+            .pct-btn {
+                font-size: 11px;
+                padding: 5px 8px;
+            }
+
+            /* Popup Peta Leaflet agar tidak melebihi lebar layar HP */
+            .leaflet-popup-content-wrapper {
+                max-width: calc(100vw - 85px) !important;
+            }
+            .leaflet-popup-content {
+                width: auto !important;
+                margin: 10px 12px !important;
+            }
+            .popup-container {
+                width: calc(100vw - 110px);
+                max-width: 310px;
+            }
+            .popup-header {
+                flex-direction: column;
+                gap: 6px;
+            }
+            .popup-score-card {
+                width: 100%;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                padding: 6px 10px;
+            }
+            .popup-score-val {
+                font-size: 16px;
+                margin-top: 0;
+            }
+            .chart-box {
+                height: 130px;
+            }
+            .acmt-photo-grid {
+                grid-template-columns: 1fr 1fr;
+                gap: 6px;
+            }
+            .btn-foto {
+                font-size: 11px;
+                padding: 7px 6px;
+            }
+
+            /* Pagination */
+            .pagination-bar {
+                flex-direction: column;
+                align-items: center;
+                text-align: center;
+                gap: 8px;
+                font-size: 12px;
+            }
         }
     </style>
 </head>
 <body>
 
     <!-- Sidebar Navigasi -->
-    <aside class="sidebar" id="sidebar">
+    <aside class="sidebar collapsed" id="sidebar">
         <div>
             <div class="sidebar-brand">
                 <div class="brand-icon">⚖️</div>
                 <div class="brand-text">
                     <div class="brand-title">P2TL Monitor</div>
-                    <div class="brand-sub">UP3 P. Bun / NGB</div>
+                    <div class="brand-sub">PLN KANTOR PUSAT</div>
                 </div>
             </div>
 
@@ -410,8 +593,8 @@
 
         <div class="sidebar-footer">
             <button class="collapse-btn" onclick="toggleSidebar()" title="Perkecil / Perbesar Menu">
-                <span class="collapse-label">Perkecil Menu</span>
-                <span id="collapseArrow">‹</span>
+                <span class="collapse-label">MENU</span>
+                <span id="collapseArrow">›</span>
             </button>
         </div>
     </aside>
@@ -622,8 +805,8 @@
 
             <!-- HALAMAN 2: DATA SUDAH DICEK DARI SPREADSHEET -->
             <section id="pageChecked" class="page-view">
-                <h1>Data Sudah Dicek (Spreadsheet WO)</h1>
-                <div class="subtitle">Daftar pelanggan yang sudah terbit Work Order dari Google Sheets</div>
+                <h1>Data Sudah Dicek</h1>
+                <div class="subtitle">Daftar pelanggan yang sudah terbit Work Order dari Database</div>
 
                 <div class="card">
                     <div class="filter-panel" style="grid-template-columns: 2fr 1fr 1fr;">
@@ -661,7 +844,7 @@
         <!-- MODE 2: MAPS P2TL LAPANGAN (DEFAULT SAAT HALAMAN DIBUKA) -->
         <div id="modeField" class="mode-view active">
             <h1>Maps P2TL — Petugas Lapangan</h1>
-            <div class="subtitle">Peta titik target operasi berdasarkan tanggal WO terbaru dari Google Sheets</div>
+            <div class="subtitle">Peta titik target operasi berdasarkan tanggal WO terbaru dari Database</div>
 
             <div class="kpi-container">
                 <div class="kpi-card"><div class="kpi-title">Titik Ditampilkan</div><div class="kpi-value" id="fieldKpiTotal">0</div></div>
@@ -1065,7 +1248,7 @@
                             fillOpacity: 0.9
                         });
                         marker.bindPopup(`
-                            <div style="min-width:230px; font-family:'Segoe UI',sans-serif;">
+                            <div style="min-width:210px; font-family:'Segoe UI',sans-serif;">
                                 <div style="font-size:14px; font-weight:700; color:#0f172a;">${nama}</div>
                                 <div style="font-size:12px; color:#475569; margin:4px 0 8px 0; line-height:1.5;">
                                     <b>IDPEL:</b> ${rec.idpel}<br/>
@@ -1105,6 +1288,9 @@
             if (marker && fieldMap) {
                 fieldMap.setView(marker.getLatLng(), 17);
                 marker.openPopup();
+                if (window.innerWidth <= 768) {
+                    document.getElementById('fieldMap').scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
             }
         }
 
@@ -1531,7 +1717,7 @@
                                 ${woText}
                             </div>
                         `;
-                    }, { maxWidth: 500, minWidth: 450 });
+                    }, { maxWidth: 500, minWidth: 260 });
                     
                     mapMarkers.addLayer(marker);
                 }

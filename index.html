@@ -1,0 +1,1679 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ANALISA P2TL PERDANA</title>
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: #f4f6f9; color: #333; display: flex; min-height: 100vh; }
+
+        /* Sidebar Navigation (Clean Light Theme) */
+        .sidebar {
+            width: 250px;
+            background: #ffffff;
+            border-right: 1px solid #e2e8f0;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 18px 14px;
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            z-index: 100;
+            transition: width 0.25s ease;
+        }
+        .sidebar.collapsed { width: 74px; }
+        .sidebar-brand { display: flex; align-items: center; gap: 12px; padding: 4px 6px 18px 6px; border-bottom: 1px solid #f1f5f9; margin-bottom: 14px; }
+        .brand-icon {
+            width: 36px; height: 36px; min-width: 36px;
+            background: #0f172a; color: #facc15;
+            border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 19px;
+        }
+        .brand-text { overflow: hidden; white-space: nowrap; }
+        .brand-title { font-size: 15px; font-weight: 700; color: #0f172a; line-height: 1.2; }
+        .brand-sub { font-size: 11px; color: #64748b; }
+        .sidebar.collapsed .brand-text,
+        .sidebar.collapsed .nav-label,
+        .sidebar.collapsed .nav-badge,
+        .sidebar.collapsed .collapse-label { display: none; }
+
+        .nav-menu { display: flex; flex-direction: column; gap: 6px; }
+        .nav-item {
+            display: flex; align-items: center; gap: 12px;
+            padding: 10px 12px; border-radius: 10px;
+            border: none; background: transparent;
+            color: #475569; font-size: 13.5px; font-weight: 600;
+            cursor: pointer; transition: 0.2s; width: 100%; text-align: left;
+            white-space: nowrap;
+        }
+        .nav-item:hover { background: #f1f5f9; color: #0f172a; }
+        .nav-item.active { background: #0f172a; color: #ffffff; }
+        .nav-icon { font-size: 16px; min-width: 20px; text-align: center; }
+        .nav-badge {
+            margin-left: auto; font-size: 11.5px; font-weight: 700;
+            padding: 2px 8px; border-radius: 999px;
+            background: #f1f5f9; color: #334155;
+        }
+        .nav-item.active .nav-badge { background: rgba(255,255,255,0.18); color: #ffffff; }
+
+        .sidebar-footer { border-top: 1px solid #f1f5f9; padding-top: 12px; }
+        .collapse-btn {
+            display: flex; align-items: center; justify-content: space-between;
+            width: 100%; padding: 8px 10px; border: none; background: transparent;
+            color: #64748b; font-size: 12.5px; font-weight: 600; cursor: pointer;
+            border-radius: 8px; transition: 0.2s;
+        }
+        .collapse-btn:hover { background: #f1f5f9; color: #0f172a; }
+        .sidebar.collapsed .collapse-btn { justify-content: center; }
+
+        /* Main Content Area */
+        .main-content {
+            flex: 1;
+            margin-left: 250px;
+            padding: 16px 20px 24px 20px;
+            width: calc(100% - 250px);
+            transition: margin-left 0.25s ease, width 0.25s ease;
+        }
+        .sidebar.collapsed ~ .main-content {
+            margin-left: 74px;
+            width: calc(100% - 74px);
+        }
+
+        /* Top Mode Switch Bar */
+        .top-switch-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            background: #0f3d5e;
+            padding: 10px 16px;
+            border-radius: 12px;
+            margin-bottom: 18px;
+            box-shadow: 0 3px 8px rgba(15, 23, 42, 0.12);
+        }
+        .top-switch-title {
+            color: #e2e8f0;
+            font-size: 14px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .switch-pill {
+            display: inline-flex;
+            align-items: center;
+            background: #0a2a43;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 999px;
+            padding: 4px;
+            gap: 4px;
+        }
+        .switch-btn {
+            border: none;
+            background: transparent;
+            color: #e2e8f0;
+            font-size: 13px;
+            font-weight: 700;
+            padding: 8px 16px;
+            border-radius: 999px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+        .switch-btn:hover { color: #ffffff; }
+        .switch-btn.active {
+            background: #fde047;
+            color: #0f172a;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+        }
+
+        .mode-view { display: none; }
+        .mode-view.active { display: block; }
+
+        .page-view { display: none; }
+        .page-view.active { display: block; }
+
+        h1 { margin-bottom: 4px; color: #1e293b; font-size: 22px; }
+        .subtitle { margin-bottom: 18px; color: #94a3b8; font-size: 11px; }
+        
+        /* Upload Card & KPI */
+        .upload-card { background: #fff; padding: 18px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin-bottom: 18px; border: 2px dashed #cbd5e1; text-align: center; }
+        .upload-card input[type="file"] { display: none; }
+        .upload-btn { background-color: #2563eb; color: #fff; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: 600; display: inline-block; transition: 0.2s; }
+        .upload-btn:hover { background-color: #1d4ed8; }
+        .file-name { margin-top: 8px; font-size: 13px; color: #64748b; font-weight: 600; }
+
+        .kpi-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 18px; }
+        .kpi-card { background: #fff; padding: 14px 18px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); border-left: 5px solid #3b82f6; }
+        .kpi-card.green { border-left-color: #16a34a; }
+        .kpi-card.red { border-left-color: #dc2626; }
+        .kpi-card.amber { border-left-color: #f59e0b; }
+        .kpi-title { font-size: 12px; color: #64748b; font-weight: 600; text-transform: uppercase; }
+        .kpi-value { font-size: 21px; font-weight: bold; margin-top: 4px; color: #0f172a; }
+
+        /* Map (600px) */
+        #map { height: 600px; width: 100%; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin-bottom: 18px; z-index: 1; }
+
+        /* Layout Maps P2TL Lapangan (My Maps Style) */
+        .field-layout {
+            display: grid;
+            grid-template-columns: 330px 1fr;
+            gap: 14px;
+            align-items: stretch;
+        }
+        .field-sidebar-panel {
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            border: 1px solid #e2e8f0;
+            display: flex;
+            flex-direction: column;
+            height: 620px;
+            overflow: hidden;
+        }
+        .field-panel-header {
+            padding: 12px 14px;
+            background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .field-panel-header input, .field-panel-header select {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 12.5px;
+            background: #fff;
+            outline: none;
+        }
+        .field-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .field-item {
+            padding: 10px 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.15s;
+            background: #fff;
+        }
+        .field-item:hover { background: #f8fafc; border-color: #93c5fd; }
+        .field-item.no-coord { opacity: 0.65; border-style: dashed; }
+        .field-item-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 3px; }
+        .field-item-id { font-weight: 700; font-size: 13px; color: #0f172a; }
+        .field-item-name { font-size: 12px; color: #334155; font-weight: 600; margin-bottom: 2px; }
+        .field-item-meta { font-size: 11px; color: #64748b; }
+        #fieldMap { height: 620px; width: 100%; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); z-index: 1; }
+
+        .card { background: #fff; border-radius: 8px; padding: 18px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        
+        /* Filter Panel Area */
+        .filter-panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin-bottom: 15px; background: #f8fafc; padding: 15px; border-radius: 8px; border: 1px solid #e2e8f0; }
+        .filter-panel input[type="text"], .filter-panel select { padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; outline: none; width: 100%; background: #fff; }
+        
+        /* Custom Dropdown Checkbox */
+        .custom-select { position: relative; width: 100%; font-size: 13px; }
+        .custom-select summary { padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 6px; cursor: pointer; background: #fff; list-style: none; font-weight: 600; color: #334155; }
+        .custom-select summary::-webkit-details-marker { display: none; }
+        .custom-select summary:after { content: ' ▼'; font-size: 10px; float: right; margin-top: 2px; color: #94a3b8; }
+        .custom-select .options { position: absolute; top: 100%; left: 0; right: 0; background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); z-index: 10; max-height: 220px; overflow-y: auto; padding: 10px; margin-top: 4px; display: flex; flex-direction: column; gap: 8px; }
+        .custom-select label { display: flex; align-items: center; gap: 8px; cursor: pointer; color: #1e293b; font-weight: 500; padding-right: 10px; }
+        .color-box { width: 14px; height: 14px; border-radius: 3px; display: inline-block; }
+
+        .toggle-btn { background: #e2e8f0; color: #334155; padding: 9px 14px; border-radius: 6px; font-size: 13px; font-weight: 600; border: none; cursor: pointer; transition: 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; }
+        .toggle-btn:hover { background: #cbd5e1; }
+        .toggle-btn.active { background: #3b82f6; color: #fff; }
+
+        .btn-reset { background: #ef4444; color: #fff; padding: 9px 14px; border-radius: 6px; font-size: 13px; font-weight: 600; border: none; cursor: pointer; transition: 0.2s; width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; }
+        .btn-reset:hover { background: #dc2626; }
+
+        .btn-refresh { background: #10b981; color: #fff; padding: 9px 14px; border-radius: 6px; font-size: 13px; font-weight: 600; border: none; cursor: pointer; transition: 0.2s; width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; }
+        .btn-refresh:hover { background: #059669; }
+        .btn-refresh:disabled { background: #6ee7b7; cursor: not-allowed; }
+
+        /* Switch Filter Persentase Kecurigaan (Segmented Control) */
+        .pct-switch-wrap {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 4px 6px 4px 12px;
+            grid-column: span 2;
+            width: fit-content;
+            max-width: 100%;
+            overflow-x: auto;
+        }
+        .pct-switch-label {
+            font-size: 12.5px;
+            color: #64748b;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .pct-switch-group {
+            display: inline-flex;
+            align-items: center;
+            background: #f1f5f9;
+            border-radius: 8px;
+            padding: 3px;
+            gap: 2px;
+        }
+        .pct-btn {
+            border: none;
+            background: transparent;
+            color: #64748b;
+            font-size: 12.5px;
+            font-weight: 600;
+            padding: 5px 11px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            white-space: nowrap;
+        }
+        .pct-btn:hover { color: #0f172a; }
+        .pct-btn.active {
+            background: #ffffff;
+            color: #0f172a;
+            font-weight: 700;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+        }
+        .pct-btn.danger { color: #e11d48; }
+        .pct-btn.danger.active { color: #be123c; }
+        .pct-btn.mid.active { color: #b45309; }
+
+        .info-icon { display: inline-block; background: #94a3b8; color: #fff; border-radius: 50%; width: 14px; height: 14px; text-align: center; font-size: 10px; line-height: 14px; margin-left: auto; cursor: help; }
+
+        /* Table */
+        .table-responsive { overflow-x: auto; max-height: 450px; overflow-y: auto; border-top: 1px solid #e2e8f0; }
+        table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
+        th { padding: 10px; border-bottom: 2px solid #cbd5e1; position: sticky; top: 0; background: #f1f5f9; z-index: 2; color: #334155; white-space: nowrap; }
+        td { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; white-space: nowrap; }
+        tr:hover { background-color: #f8fafc; }
+
+        .hide-monthly .col-monthly { display: none !important; }
+
+        /* Pagination Bar */
+        .pagination-bar { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; padding-top: 12px; border-top: 1px solid #e2e8f0; font-size: 13px; color: #475569; flex-wrap: wrap; gap: 10px; }
+        .pagination-controls { display: flex; align-items: center; gap: 8px; }
+        .page-btn { padding: 6px 12px; border: 1px solid #cbd5e1; background: #fff; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; color: #334155; transition: 0.2s; }
+        .page-btn:hover:not(:disabled) { background: #f1f5f9; }
+        .page-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* Badges */
+        .badge { padding: 4px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; text-align: center; display: inline-block; margin: 1px; }
+        .badge-done { background-color: #dcfce7; color: #15803d; }
+        .badge-expired { background-color: #000000; color: #ffffff; }
+        .badge-pending { background-color: #fee2e2; color: #b91c1c; }
+        .badge-danger { background-color: #fef2f2; color: #991b1b; border: 1px solid #fca5a5; }
+        .badge-warning { background-color: #fffbeb; color: #b45309; border: 1px solid #fcd34d; }
+        .badge-info { background-color: #eff6ff; color: #1d4ed8; border: 1px solid #93c5fd; }
+        .badge-neutral { background-color: #f1f5f9; color: #475569; }
+        .badge-pattern { background-color: #f3e8ff; color: #7e22ce; border: 1px solid #d8b4fe; }
+
+        /* Indikasi P2TL (%) & Analisa Box */
+        .score-badge { display: inline-block; padding: 4px 10px; border-radius: 6px; font-weight: 700; font-size: 12px; min-width: 48px; text-align: center; }
+        .score-low { background: #f1f5f9; border: 1px solid #cbd5e1; color: #334155; }
+        .score-mid { background: #eff6ff; border: 1px solid #93c5fd; color: #1d4ed8; }
+        .score-high { background: #fef2f2; border: 1px solid #fca5a5; color: #b91c1c; }
+
+        .anomaly-box { background: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid #3b82f6; border-radius: 6px; padding: 10px 12px; margin-top: 10px; color: #334155; font-size: 11.5px; line-height: 1.5; text-align: left; }
+        .anomaly-box.high { background: #fef2f2; border-color: #fecaca; border-left-color: #dc2626; }
+        .anomaly-title { color: #0f172a; font-weight: 700; margin-bottom: 4px; font-size: 12px; }
+        .anomaly-box.high .anomaly-title { color: #991b1b; }
+        .anomaly-box ul { padding-left: 16px; margin: 0; }
+        .anomaly-box li { margin-bottom: 3px; }
+        
+        .btn-wo { margin-top: 10px; width: 100%; background: #16a34a; color: #fff; border: none; padding: 8px 10px; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 12px; transition: 0.2s; }
+        .btn-wo:hover { background: #15803d; }
+        .btn-wo:disabled { background: #9ca3af; cursor: not-allowed; }
+        #emptyState, #checkedEmptyState { text-align: center; padding: 40px; color: #64748b; font-weight: 600; }
+
+        /* Popup Chart & Tombol Foto ACMT */
+        .popup-container { width: 450px; font-family: 'Segoe UI', sans-serif; }
+        .popup-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 4px; }
+        .popup-title { font-size: 14px; font-weight: bold; color: #0f172a; margin-bottom: 2px; }
+        .popup-info { font-size: 12px; color: #475569; line-height: 1.5; }
+        .popup-score-card { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 6px 12px; text-align: center; min-width: 84px; color: #0f172a; }
+        .popup-score-card.score-mid { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
+        .popup-score-card.score-high { background: #fef2f2; border-color: #fca5a5; color: #b91c1c; }
+        .popup-score-label { font-size: 9px; font-weight: 700; color: #64748b; letter-spacing: 0.4px; text-transform: uppercase; }
+        .popup-score-card.score-mid .popup-score-label { color: #3b82f6; }
+        .popup-score-card.score-high .popup-score-label { color: #dc2626; }
+        .popup-score-val { font-size: 20px; font-weight: 700; line-height: 1.2; margin-top: 2px; }
+        .chart-box { margin-top: 10px; height: 155px; width: 100%; position: relative; }
+        .acmt-photo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+        .btn-foto {
+            background: #eff6ff; color: #1d4ed8; border: 1px solid #93c5fd;
+            padding: 8px 10px; border-radius: 6px; font-size: 12px; font-weight: 600;
+            cursor: pointer; transition: 0.2s; width: 100%; text-decoration: none;
+            display: inline-block; text-align: center;
+        }
+        .btn-foto:hover { background: #dbeafe; }
+
+        @media (max-width: 960px) {
+            .field-layout { grid-template-columns: 1fr; }
+            .field-sidebar-panel { height: 320px; }
+            #fieldMap { height: 460px; }
+        }
+        @media (max-width: 768px) {
+            .sidebar { width: 74px; }
+            .sidebar .brand-text, .sidebar .nav-label, .sidebar .nav-badge, .sidebar .collapse-label { display: none; }
+            .main-content { margin-left: 74px; width: calc(100% - 74px); padding: 12px; }
+            .pct-switch-wrap { grid-column: span 1; width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Sidebar Navigasi -->
+    <aside class="sidebar" id="sidebar">
+        <div>
+            <div class="sidebar-brand">
+                <div class="brand-icon">⚖️</div>
+                <div class="brand-text">
+                    <div class="brand-title">P2TL Monitor</div>
+                    <div class="brand-sub">UP3 P. Bun / NGB</div>
+                </div>
+            </div>
+
+            <nav class="nav-menu">
+                <button class="nav-item active" id="navMaps" onclick="if (switchMode('analisa')) switchPage('maps')">
+                    <span class="nav-icon">📍</span>
+                    <span class="nav-label">Maps SO/TO</span>
+                    <span class="nav-badge" id="badgeMapsCount">0</span>
+                </button>
+                <button class="nav-item" id="navChecked" onclick="if (switchMode('analisa')) switchPage('checked')">
+                    <span class="nav-icon">📋</span>
+                    <span class="nav-label">Sudah Dicek</span>
+                    <span class="nav-badge" id="badgeCheckedCount">0</span>
+                </button>
+            </nav>
+        </div>
+
+        <div class="sidebar-footer">
+            <button class="collapse-btn" onclick="toggleSidebar()" title="Perkecil / Perbesar Menu">
+                <span class="collapse-label">Perkecil Menu</span>
+                <span id="collapseArrow">‹</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- Konten Utama -->
+    <main class="main-content">
+
+        <!-- MENU SWITCH PALING ATAS -->
+        <div class="top-switch-bar">
+            <div class="top-switch-title">⚖️ P2TL Monitor &amp; Lapangan</div>
+            <div class="switch-pill">
+                <button class="switch-btn" id="switchAnalisa" onclick="switchMode('analisa')">
+                    📊 Analisa Data
+                </button>
+                <button class="switch-btn active" id="switchField" onclick="switchMode('field')">
+                    🗺️ Maps P2TL (Lapangan)
+                </button>
+            </div>
+        </div>
+
+        <!-- MODE 1: ANALISA DATA (DILINDUNGI PIN "123") -->
+        <div id="modeAnalisa" class="mode-view">
+            <!-- HALAMAN 1: MAPS SO/TO -->
+            <section id="pageMaps" class="page-view active">
+                <h1>Dashboard Monitoring &amp; ANALISA P2TL</h1>
+                <div class="subtitle">by perdana w a.</div>
+
+                <div class="upload-card">
+                    <label for="excelFile" class="upload-btn">📁 Unggah File Excel Target Operasi (.xlsx)</label>
+                    <input type="file" id="excelFile" accept=".xlsx, .xls">
+                    <div class="file-name" id="fileName">Belum ada file yang dipilih</div>
+                </div>
+
+                <div class="kpi-container">
+                    <div class="kpi-card"><div class="kpi-title">Total Target Pelanggan</div><div class="kpi-value" id="kpiTotal">0</div></div>
+                    <div class="kpi-card green"><div class="kpi-title">Sudah Terbit WO</div><div class="kpi-value" id="kpiWO">0</div></div>
+                    <div class="kpi-card red"><div class="kpi-title">Belum Terbit WO</div><div class="kpi-value" id="kpiPending">0</div></div>
+                    <div class="kpi-card amber"><div class="kpi-title">Total Pemakaian (kWh)</div><div class="kpi-value" id="kpiKwh">0</div></div>
+                </div>
+
+                <div id="map"></div>
+
+                <div class="card">
+                    <!-- Area Panel Filter -->
+                    <div class="filter-panel">
+                        <input type="text" id="searchInput" placeholder="Cari IDPEL / Nama..." onkeyup="debouncedFilter()">
+
+                        <!-- Filter Tanggal / Periode (Default Paling Terkini) -->
+                        <select id="dateFilter" onchange="filterData()" title="Filter Tanggal / Periode Data (Default: Paling Terkini)">
+                            <option value="ALL">Semua Periode</option>
+                        </select>
+                        
+                        <select id="statusFilter" onchange="filterData()">
+                            <option value="ALL">Semua Status WO</option>
+                            <option value="WO">Sudah WO</option>
+                            <option value="EXPIRED">Sudah WO (&gt;6 Bln)</option>
+                            <option value="PENDING">Belum WO</option>
+                        </select>
+
+                        <!-- Multi-Select Checkbox untuk Analisa Pola -->
+                        <details class="custom-select" id="analisaDropdown">
+                            <summary>Analisa Pola Pemakaian</summary>
+                            <div class="options">
+                                <label title="Mendeteksi fluktuasi pemakaian naik dan turun yang berulang">
+                                    <input type="checkbox" class="analisa-cb" value="Sawtooth Pattern" onchange="filterData()"> Sawtooth Pattern <span class="info-icon">?</span>
+                                </label>
+                                <label title="Mendeteksi penurunan tajam dari paruh awal bulan ke paruh akhir bulan">
+                                    <input type="checkbox" class="analisa-cb" value="Step-Down Trend" onchange="filterData()"> Step-Down Trend <span class="info-icon">?</span>
+                                </label>
+                                <label title="Mendeteksi adanya pemakaian nol (0) di antara bulan aktif">
+                                    <input type="checkbox" class="analisa-cb" value="Intermittent Zero" onchange="filterData()"> Intermittent Zero <span class="info-icon">?</span>
+                                </label>
+                                <label title="Mendeteksi anomali pemakaian anjlok lalu melonjak kembali">
+                                    <input type="checkbox" class="analisa-cb" value="Rebound Detected" onchange="filterData()"> Rebound Detected <span class="info-icon">?</span>
+                                </label>
+                                <label title="Pemakaian sangat kecil/minimal secara konsisten">
+                                    <input type="checkbox" class="analisa-cb" value="Rumah Kosong" onchange="filterData()"> Rumah Kosong <span class="info-icon">?</span>
+                                </label>
+                                <label title="Kapasitas daya besar namun pemakaian kWh sangat rendah">
+                                    <input type="checkbox" class="analisa-cb" value="Potensi Mismatch" onchange="filterData()"> Potensi Mismatch <span class="info-icon">?</span>
+                                </label>
+                                <label title="Pemakaian konstan / datar sepanjang periode">
+                                    <input type="checkbox" class="analisa-cb" value="Flat Line" onchange="filterData()"> Flat Line <span class="info-icon">?</span>
+                                </label>
+                            </div>
+                        </details>
+
+                        <!-- Multi-Select Checkbox untuk Trendline -->
+                        <details class="custom-select" id="trendDropdown">
+                            <summary>SO Trendline</summary>
+                            <div class="options">
+                                <label><input type="checkbox" class="trend-cb" value="Normal" onchange="filterData()"> Normal</label>
+                                <label><input type="checkbox" class="trend-cb" value="Tren Negatif" onchange="filterData()"> Tren Negatif</label>
+                            </div>
+                        </details>
+
+                        <!-- Multi-Select Checkbox untuk DLPD -->
+                        <details class="custom-select" id="dlpdDropdown">
+                            <summary>Status DLPD</summary>
+                            <div class="options">
+                                <label><input type="checkbox" class="dlpd-cb" value="NORMAL" onchange="filterData()"> NORMAL</label>
+                                <label><input type="checkbox" class="dlpd-cb" value="MUTASI" onchange="filterData()"> MUTASI</label>
+                                <label><input type="checkbox" class="dlpd-cb" value="< 100 JN" onchange="filterData()"> &lt; 100 JN</label>
+                                <label><input type="checkbox" class="dlpd-cb" value="< 40 JN" onchange="filterData()"> &lt; 40 JN</label>
+                            </div>
+                        </details>
+
+                        <!-- Multi-Select Checkbox untuk Pemakaian Turun -->
+                        <details class="custom-select" id="turunDropdown">
+                            <summary>Pemakaian Turun</summary>
+                            <div class="options">
+                                <label><input type="checkbox" class="turun-cb" value="Normal" onchange="filterData()"> Stabil (Normal)</label>
+                                <label><input type="checkbox" class="turun-cb" value="Turun 3 Bulan" onchange="filterData()"> Turun 3 Bulan</label>
+                                <label><input type="checkbox" class="turun-cb" value="Turun 6 Bulan" onchange="filterData()"> Turun 6 Bulan</label>
+                            </div>
+                        </details>
+
+                        <!-- Multi-Select Checkbox untuk Avg kWh -->
+                        <details class="custom-select" id="kwhDropdown">
+                            <summary>Filter Avg kWh</summary>
+                            <div class="options">
+                                <label><input type="checkbox" class="kwh-cb" value="0-94" onchange="filterData()"> <span class="color-box" style="background:#cbd5e1;"></span> 0 ~ 94</label>
+                                <label><input type="checkbox" class="kwh-cb" value="94-157" onchange="filterData()"> <span class="color-box" style="background:#64748b;"></span> 94 ~ 157</label>
+                                <label><input type="checkbox" class="kwh-cb" value="157-219" onchange="filterData()"> <span class="color-box" style="background:#3b82f6;"></span> 157 ~ 219</label>
+                                <label><input type="checkbox" class="kwh-cb" value="219-331" onchange="filterData()"> <span class="color-box" style="background:#22c55e;"></span> 219 ~ 331</label>
+                                <label><input type="checkbox" class="kwh-cb" value="331-609" onchange="filterData()"> <span class="color-box" style="background:#fde047;"></span> 331 ~ 609</label>
+                                <label><input type="checkbox" class="kwh-cb" value="609-1967" onchange="filterData()"> <span class="color-box" style="background:#f97316;"></span> 609 ~ 1967</label>
+                                <label><input type="checkbox" class="kwh-cb" value="1967-MAX" onchange="filterData()"> <span class="color-box" style="background:#ef4444;"></span> &gt; 1967</label>
+                            </div>
+                        </details>
+
+                        <!-- Multi-Select Checkbox untuk Daya -->
+                        <details class="custom-select" id="dayaDropdown">
+                            <summary>Pilih Daya</summary>
+                            <div class="options" id="dayaOptions">
+                                <div style="color:#94a3b8; font-size:12px; padding: 4px;">Unggah Excel dulu</div>
+                            </div>
+                        </details>
+
+                        <!-- Multi-Select Checkbox untuk Permintaan CT -->
+                        <details class="custom-select" id="ctDropdown">
+                            <summary>Permintaan CT</summary>
+                            <div class="options" id="ctOptions">
+                                <div style="color:#94a3b8; font-size:12px; padding: 4px;">Unggah Excel dulu</div>
+                            </div>
+                        </details>
+
+                        <button class="toggle-btn active" id="btnToggleMonthly" onclick="toggleMonthlyColumns()">
+                            👁️ Tampilkan Bulan
+                        </button>
+
+                        <button class="btn-reset" onclick="resetFilters()">
+                            🔄 Reset Filter
+                        </button>
+
+                        <button class="btn-refresh" id="btnRefreshWO" onclick="refreshWOData()">
+                            🌍 Sinkronkan Data WO
+                        </button>
+
+                        <!-- Switch Persentase Kecurigaan P2TL -->
+                        <div class="pct-switch-wrap">
+                            <span class="pct-switch-label">Kecurigaan:</span>
+                            <div class="pct-switch-group" id="pctSwitchGroup">
+                                <button type="button" class="pct-btn active" data-pct="ALL" onclick="setPctFilter('ALL')">Semua</button>
+                                <button type="button" class="pct-btn" data-pct="LOW" onclick="setPctFilter('LOW')">&lt; 30%</button>
+                                <button type="button" class="pct-btn mid" data-pct="MID" onclick="setPctFilter('MID')">30%–69%</button>
+                                <button type="button" class="pct-btn danger" data-pct="HIGH" onclick="setPctFilter('HIGH')">&ge; 70%</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="emptyState">Silakan unggah file Excel untuk menampilkan data dashboard.</div>
+
+                    <div class="table-responsive" id="tableContainer" style="display:none;">
+                        <table id="dataTable" class="hide-monthly">
+                            <thead>
+                                <tr>
+                                    <th>IDPEL</th>
+                                    <th>Nama</th>
+                                    <th>Tarif/Daya</th>
+                                    <th style="text-align:center;">Permintaan CT</th>
+                                    <th style="text-align:right;" id="header-rata">Rata-Rata</th>
+                                    <th style="text-align:right;">AVE JN</th>
+                                    <th style="text-align:center;">Indikasi P2TL</th>
+                                    <th style="text-align:center;">SO Trendline</th>
+                                    <th style="text-align:center;">Status DLPD</th>
+                                    <th style="text-align:center;">Pemakaian Turun</th>
+                                    <th style="text-align:center;">Analisa Pola</th>
+                                    <th>Hasil Analisa Anomali</th>
+                                    <th style="text-align:center;">Status WO</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableBody"></tbody>
+                        </table>
+                    </div>
+
+                    <!-- Bar Navigasi Halaman -->
+                    <div class="pagination-bar" id="paginationBar" style="display:none;">
+                        <div id="pageInfo">Menampilkan 0 - 0 dari 0 data</div>
+                        <div class="pagination-controls">
+                            <button class="page-btn" id="btnPrevPage" onclick="changePage(-1)">◀ Sebelumnya</button>
+                            <span id="pageNumber" style="font-weight:600; min-width:90px; text-align:center;">Hal 1 / 1</span>
+                            <button class="page-btn" id="btnNextPage" onclick="changePage(1)">Berikutnya ▶</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- HALAMAN 2: DATA SUDAH DICEK DARI SPREADSHEET -->
+            <section id="pageChecked" class="page-view">
+                <h1>Data Sudah Dicek (Spreadsheet WO)</h1>
+                <div class="subtitle">Daftar pelanggan yang sudah terbit Work Order dari Google Sheets</div>
+
+                <div class="card">
+                    <div class="filter-panel" style="grid-template-columns: 2fr 1fr 1fr;">
+                        <input type="text" id="checkedSearchInput" placeholder="Cari IDPEL..." onkeyup="renderCheckedTable()">
+                        <select id="checkedStatusFilter" onchange="renderCheckedTable()">
+                            <option value="ALL">Semua Status</option>
+                            <option value="ACTIVE">Sudah WO (Aktif)</option>
+                            <option value="EXPIRED">Sudah WO (&gt;6 Bln)</option>
+                        </select>
+                        <button class="btn-refresh" id="btnRefreshChecked" onclick="refreshWOData()">
+                            🔄 Muat Ulang Spreadsheet
+                        </button>
+                    </div>
+
+                    <div id="checkedEmptyState">Belum ada data dari spreadsheet. Klik "Muat Ulang Spreadsheet" untuk menarik data terbaru.</div>
+
+                    <div class="table-responsive" id="checkedTableContainer" style="display:none; max-height: 580px;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th style="width:50px;">No</th>
+                                    <th>IDPEL</th>
+                                    <th>Tanggal WO</th>
+                                    <th style="text-align:center;">Status</th>
+                                    <th style="text-align:center;">Foto ACMT</th>
+                                </tr>
+                            </thead>
+                            <tbody id="checkedTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- MODE 2: MAPS P2TL LAPANGAN (DEFAULT SAAT HALAMAN DIBUKA) -->
+        <div id="modeField" class="mode-view active">
+            <h1>Maps P2TL — Petugas Lapangan</h1>
+            <div class="subtitle">Peta titik target operasi berdasarkan tanggal WO terbaru dari Google Sheets</div>
+
+            <div class="kpi-container">
+                <div class="kpi-card"><div class="kpi-title">Titik Ditampilkan</div><div class="kpi-value" id="fieldKpiTotal">0</div></div>
+                <div class="kpi-card green"><div class="kpi-title">Ada Koordinat (Pin)</div><div class="kpi-value" id="fieldKpiPinned">0</div></div>
+                <div class="kpi-card amber"><div class="kpi-title">Tanggal WO Terpilih</div><div class="kpi-value" id="fieldKpiDate" style="font-size:17px;">-</div></div>
+            </div>
+
+            <div class="field-layout">
+                <aside class="field-sidebar-panel">
+                    <div class="field-panel-header">
+                        <input type="text" id="fieldSearchInput" placeholder="Cari IDPEL / Nama..." onkeyup="renderFieldMap()">
+                        <select id="fieldDateFilter" onchange="renderFieldMap()" title="Filter Tanggal WO (Default: Paling Terbaru)">
+                            <option value="ALL">Semua Tanggal WO</option>
+                        </select>
+                        <select id="fieldStatusFilter" onchange="renderFieldMap()">
+                            <option value="ALL">Semua Status WO</option>
+                            <option value="ACTIVE">WO Aktif</option>
+                            <option value="EXPIRED">WO &gt; 6 Bln</option>
+                        </select>
+                        <button class="btn-refresh" id="btnRefreshField" onclick="refreshWOData()">
+                            🔄 Sinkronkan WO Terbaru
+                        </button>
+                    </div>
+                    <div class="field-list" id="fieldList">
+                        <div style="text-align:center; padding:24px; color:#94a3b8; font-size:12.5px;">Memuat data WO...</div>
+                    </div>
+                </aside>
+
+                <div id="fieldMap"></div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Scripts -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        const scriptURL = 'https://script.google.com/macros/s/AKfycbyg3K1xM0vdwvOV7HBuy9HaOwCFNmK4a9LJ-x8UEZZDD48z4YxMs-xwvr7EcewTer09/exec';
+
+        let map, mapMarkers, canvasRenderer;
+        let fieldMap, fieldMarkers, fieldMarkerLookup = {};
+        let globalData = [];
+        let filteredData = [];
+        let existingWOMap = {};
+        let woRecords = [];
+        let activeChart = null;
+        let isMonthlyHidden = true;
+        let latestPeriodValue = 'ALL';
+        let latestWODateKey = 'ALL';
+        let isAnalisaUnlocked = false;
+        let selectedPctFilter = 'ALL';
+
+        const ROWS_PER_PAGE = 100;
+        let currentPage = 1;
+        let searchTimeout = null;
+
+        function setPctFilter(val) {
+            selectedPctFilter = val;
+            document.querySelectorAll('#pctSwitchGroup .pct-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.pct === val);
+            });
+            filterData();
+        }
+
+        // Switch Mode Atas (Analisa Data dengan PIN "123" vs Maps P2TL Lapangan)
+        function switchMode(mode) {
+            if (mode === 'analisa' && !isAnalisaUnlocked) {
+                const pin = prompt("Masukkan PIN untuk mengakses menu Analisa Data:");
+                if (pin !== "123") {
+                    if (pin !== null) alert("PIN salah! Akses ditolak.");
+                    return false;
+                }
+                isAnalisaUnlocked = true;
+            }
+
+            document.querySelectorAll('.mode-view').forEach(v => v.classList.remove('active'));
+            document.querySelectorAll('.switch-btn').forEach(b => b.classList.remove('active'));
+
+            if (mode === 'field') {
+                document.getElementById('modeField').classList.add('active');
+                document.getElementById('switchField').classList.add('active');
+                if (!fieldMap) initFieldMap();
+                setTimeout(() => {
+                    fieldMap.invalidateSize();
+                    renderFieldMap();
+                }, 150);
+            } else {
+                document.getElementById('modeAnalisa').classList.add('active');
+                document.getElementById('switchAnalisa').classList.add('active');
+                if (document.getElementById('pageChecked').classList.contains('active')) {
+                    document.getElementById('navChecked').classList.add('active');
+                    document.getElementById('navMaps').classList.remove('active');
+                } else {
+                    document.getElementById('navMaps').classList.add('active');
+                    document.getElementById('navChecked').classList.remove('active');
+                }
+                if (map) setTimeout(() => map.invalidateSize(), 150);
+            }
+            return true;
+        }
+
+        // Navigasi Sidebar
+        function switchPage(page) {
+            document.querySelectorAll('.page-view').forEach(p => p.classList.remove('active'));
+            document.getElementById('navMaps').classList.remove('active');
+            document.getElementById('navChecked').classList.remove('active');
+
+            if (page === 'maps') {
+                document.getElementById('pageMaps').classList.add('active');
+                document.getElementById('navMaps').classList.add('active');
+                if (map) setTimeout(() => map.invalidateSize(), 150);
+            } else {
+                document.getElementById('pageChecked').classList.add('active');
+                document.getElementById('navChecked').classList.add('active');
+                renderCheckedTable();
+            }
+        }
+
+        function toggleSidebar() {
+            const sb = document.getElementById('sidebar');
+            sb.classList.toggle('collapsed');
+            document.getElementById('collapseArrow').textContent = sb.classList.contains('collapsed') ? '›' : '‹';
+            if (map) setTimeout(() => map.invalidateSize(), 260);
+            if (fieldMap) setTimeout(() => fieldMap.invalidateSize(), 260);
+        }
+
+        document.addEventListener('click', function(event) {
+            document.querySelectorAll('.custom-select').forEach(details => {
+                if (!details.contains(event.target)) details.removeAttribute('open');
+            });
+        });
+
+        function initMap() {
+            const googleHybrid = L.tileLayer('https://{s}.google.com/vt/lyrs=s,h&x={x}&y={y}&z={z}', {
+                maxZoom: 20, subdomains: ['mt0', 'mt1', 'mt2', 'mt3'], attribution: '&copy; Google Maps'
+            });
+            const googleStreets = L.tileLayer('https://{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
+                maxZoom: 20, subdomains: ['mt0', 'mt1', 'mt2', 'mt3'], attribution: '&copy; Google Maps'
+            });
+            const googleSat = L.tileLayer('https://{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
+                maxZoom: 20, subdomains: ['mt0', 'mt1', 'mt2', 'mt3'], attribution: '&copy; Google Maps'
+            });
+
+            map = L.map('map', {
+                center: [-2.19, 111.46],
+                zoom: 11,
+                layers: [googleHybrid],
+                preferCanvas: true
+            });
+
+            canvasRenderer = L.canvas({ padding: 0.5 });
+
+            L.control.layers({
+                "Hybrid": googleHybrid,
+                "Peta": googleStreets,
+                "Satelit": googleSat
+            }, null, { position: 'topright', collapsed: false }).addTo(map);
+            
+            mapMarkers = L.layerGroup().addTo(map);
+
+            map.on('popupopen', function(e) {
+                const canvas = e.popup.getElement().querySelector('.popup-chart');
+                if (canvas) {
+                    const idpel = canvas.dataset.idpel;
+                    const item = globalData.find(d => d.IDPEL.toString() === idpel.toString());
+                    if (item) {
+                        const ctx = canvas.getContext('2d');
+                        if (activeChart) activeChart.destroy();
+                        activeChart = new Chart(ctx, {
+                            type: 'line',
+                            data: {
+                                labels: window.chartLabelsGlobal || [], 
+                                datasets: [{
+                                    label: 'Pemakaian (kWh)', data: item.KWH_TREND,
+                                    borderColor: '#2563eb', backgroundColor: 'rgba(37, 99, 235, 0.12)',
+                                    borderWidth: 2, pointRadius: 4, pointBackgroundColor: '#1d4ed8', fill: true, tension: 0.3
+                                }]
+                            },
+                            options: { 
+                                responsive: true, maintainAspectRatio: false, animation: false,
+                                plugins: { legend: { display: false } },
+                                scales: { x: { ticks: { autoSkip: false, maxRotation: 45, minRotation: 45, font: { size: 9 } } } }
+                            }
+                        });
+                    }
+                }
+            });
+
+            // Inisialisasi langsung Maps P2TL (Lapangan) karena jadi tampilan default
+            initFieldMap();
+
+            fetchWOList().then(() => {
+                renderCheckedTable();
+                populateFieldDateFilter();
+                renderFieldMap();
+            });
+        }
+
+        function initFieldMap() {
+            const googleHybrid = L.tileLayer('https://{s}.google.com/vt/lyrs=s,h&x={x}&y={y}&z={z}', {
+                maxZoom: 20, subdomains: ['mt0', 'mt1', 'mt2', 'mt3'], attribution: '&copy; Google Maps'
+            });
+            const googleStreets = L.tileLayer('https://{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
+                maxZoom: 20, subdomains: ['mt0', 'mt1', 'mt2', 'mt3'], attribution: '&copy; Google Maps'
+            });
+            const googleSat = L.tileLayer('https://{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
+                maxZoom: 20, subdomains: ['mt0', 'mt1', 'mt2', 'mt3'], attribution: '&copy; Google Maps'
+            });
+
+            fieldMap = L.map('fieldMap', {
+                center: [-2.19, 111.46],
+                zoom: 12,
+                layers: [googleHybrid]
+            });
+
+            L.control.layers({
+                "Hybrid": googleHybrid,
+                "Peta": googleStreets,
+                "Satelit": googleSat
+            }, null, { position: 'topright', collapsed: false }).addTo(fieldMap);
+
+            fieldMarkers = L.layerGroup().addTo(fieldMap);
+        }
+
+        function parseWODateObj(dateVal) {
+            if (!dateVal) return null;
+            let woDate = new Date(dateVal);
+            if (isNaN(woDate.getTime())) {
+                let parts = dateVal.toString().split(/[, ]+/);
+                if (parts.length >= 1) {
+                    let d = parts[0].split('/');
+                    if (d.length === 3) {
+                        let t = (parts[1] || '0.0.0').split('.');
+                        woDate = new Date(d[2], d[1] - 1, d[0], t[0] || 0, t[1] || 0, t[2] || 0);
+                    }
+                }
+            }
+            return isNaN(woDate.getTime()) ? null : woDate;
+        }
+
+        function formatDateKey(dateVal) {
+            const d = parseWODateObj(dateVal);
+            if (!d) return '';
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
+
+        function bukaPopupFoto(url, judul) {
+            const w = 520, h = 680;
+            const left = (screen.width - w) / 2;
+            const top = (screen.height - h) / 2;
+            window.open(
+                url, judul,
+                `width=${w},height=${h},top=${top},left=${left},resizable=yes,scrollbars=yes,toolbar=no,menubar=no,location=no`
+            );
+        }
+
+        function toggleMonthlyColumns() {
+            isMonthlyHidden = !isMonthlyHidden;
+            const table = document.getElementById('dataTable');
+            const btn = document.getElementById('btnToggleMonthly');
+            if (isMonthlyHidden) {
+                table.classList.add('hide-monthly');
+                btn.classList.add('active');
+                btn.innerHTML = '👁️ Tampilkan Bulan';
+            } else {
+                table.classList.remove('hide-monthly');
+                btn.classList.remove('active');
+                btn.innerHTML = '👁️ Sembunyikan Bulan';
+            }
+            renderTablePage();
+        }
+
+        function debouncedFilter() {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(() => filterData(), 300);
+        }
+
+        async function fetchWOList() {
+            try {
+                const res = await fetch(scriptURL + "?t=" + new Date().getTime());
+                const json = await res.json();
+                if (json.status === 'success') {
+                    existingWOMap = json.woMap || {};
+                    if (Array.isArray(json.woDetails) && json.woDetails.length > 0) {
+                        woRecords = json.woDetails.map(r => ({
+                            idpel: (r.idpel || '').toString().trim(),
+                            tanggalWO: r.tanggalWO || '',
+                            dateKey: formatDateKey(r.tanggalWO),
+                            nama: r.nama || '',
+                            tarifDaya: r.tarifDaya || '',
+                            avgKwh: r.avgKwh || '',
+                            lat: parseCoordinate(r.lat),
+                            lon: parseCoordinate(r.lon)
+                        }));
+                    } else {
+                        woRecords = Object.entries(existingWOMap).map(([idpel, val]) => {
+                            if (typeof val === 'object' && val !== null) {
+                                return {
+                                    idpel: idpel.toString().trim(),
+                                    tanggalWO: val.tanggalWO || '',
+                                    dateKey: formatDateKey(val.tanggalWO),
+                                    nama: val.nama || '',
+                                    tarifDaya: val.tarifDaya || '',
+                                    avgKwh: val.avgKwh || '',
+                                    lat: parseCoordinate(val.lat),
+                                    lon: parseCoordinate(val.lon)
+                                };
+                            }
+                            return {
+                                idpel: idpel.toString().trim(),
+                                tanggalWO: val || '',
+                                dateKey: formatDateKey(val),
+                                nama: '',
+                                tarifDaya: '',
+                                avgKwh: '',
+                                lat: null,
+                                lon: null
+                            };
+                        });
+                    }
+                    updateCheckedBadge();
+                } else {
+                    console.error("Pesan dari server:", json.message);
+                }
+            } catch (err) { console.error("Gagal get WO:", err); }
+        }
+
+        function updateCheckedBadge() {
+            const count = Object.keys(existingWOMap || {}).length;
+            document.getElementById('badgeCheckedCount').textContent = count.toLocaleString('id-ID');
+        }
+
+        function populateFieldDateFilter() {
+            const select = document.getElementById('fieldDateFilter');
+            if (!select) return;
+            const dateKeys = [...new Set(woRecords.map(r => r.dateKey).filter(Boolean))].sort().reverse();
+            latestWODateKey = dateKeys.length > 0 ? dateKeys[0] : 'ALL';
+
+            if (dateKeys.length === 0) {
+                select.innerHTML = `<option value="ALL">Semua Tanggal WO</option>`;
+                return;
+            }
+            select.innerHTML = dateKeys.map((dk, idx) =>
+                `<option value="${dk}" ${idx === 0 ? 'selected' : ''}>WO: ${dk}${idx === 0 ? ' (Terbaru)' : ''}</option>`
+            ).join('') + `<option value="ALL">Semua Tanggal WO</option>`;
+        }
+
+        function renderFieldMap() {
+            if (!fieldMap) return;
+            const query = (document.getElementById('fieldSearchInput').value || '').toLowerCase();
+            const dateFilter = document.getElementById('fieldDateFilter').value;
+            const statusFilter = document.getElementById('fieldStatusFilter').value;
+
+            const filtered = woRecords.filter(rec => {
+                const info = getWOStatusInfo(rec.idpel);
+                const excelMatch = globalData.find(g => g.IDPEL.toString() === rec.idpel.toString());
+                const nama = rec.nama || (excelMatch ? excelMatch.NAMA : '');
+                const matchSearch = rec.idpel.toLowerCase().includes(query) || nama.toLowerCase().includes(query);
+                const matchDate = dateFilter === 'ALL' || rec.dateKey === dateFilter;
+                let matchStatus = true;
+                if (statusFilter === 'ACTIVE') matchStatus = !info.expired;
+                if (statusFilter === 'EXPIRED') matchStatus = info.expired;
+                return matchSearch && matchDate && matchStatus;
+            });
+
+            fieldMarkers.clearLayers();
+            fieldMarkerLookup = {};
+            let bounds = [];
+            let pinnedCount = 0;
+
+            const listEl = document.getElementById('fieldList');
+            if (filtered.length === 0) {
+                listEl.innerHTML = `<div style="text-align:center; padding:24px; color:#94a3b8; font-size:12.5px;">Tidak ada data WO pada filter ini.</div>`;
+            } else {
+                listEl.innerHTML = filtered.map(rec => {
+                    const excelMatch = globalData.find(g => g.IDPEL.toString() === rec.idpel.toString());
+                    const lat = rec.lat !== null ? rec.lat : (excelMatch ? excelMatch.LATITUDE : null);
+                    const lon = rec.lon !== null ? rec.lon : (excelMatch ? excelMatch.LONGITUDE : null);
+                    const nama = rec.nama || (excelMatch ? excelMatch.NAMA : '-');
+                    const tarifDaya = rec.tarifDaya || (excelMatch ? excelMatch.TARIF_DAYA : '-');
+                    const info = getWOStatusInfo(rec.idpel);
+                    const hasCoord = lat !== null && lon !== null;
+
+                    if (hasCoord) {
+                        pinnedCount++;
+                        const latLng = [lat, lon];
+                        bounds.push(latLng);
+                        const gmapsUrl = `https://www.google.com/maps?q=${lat},${lon}`;
+
+                        const marker = L.circleMarker(latLng, {
+                            radius: 8,
+                            fillColor: info.expired ? '#000000' : '#16a34a',
+                            color: '#ffffff',
+                            weight: 2,
+                            fillOpacity: 0.9
+                        });
+                        marker.bindPopup(`
+                            <div style="min-width:230px; font-family:'Segoe UI',sans-serif;">
+                                <div style="font-size:14px; font-weight:700; color:#0f172a;">${nama}</div>
+                                <div style="font-size:12px; color:#475569; margin:4px 0 8px 0; line-height:1.5;">
+                                    <b>IDPEL:</b> ${rec.idpel}<br/>
+                                    <b>Tarif/Daya:</b> ${tarifDaya}<br/>
+                                    <b>Tgl WO:</b> ${rec.tanggalWO || '-'}<br/>
+                                    <b>Tikor:</b> ${lat}, ${lon}
+                                </div>
+                                <a href="${gmapsUrl}" target="_blank" style="display:block; text-align:center; background:#0f172a; color:#fde047; padding:7px; border-radius:6px; font-size:12px; font-weight:700; text-decoration:none;">🧭 Buka Rute Google Maps</a>
+                            </div>
+                        `);
+                        fieldMarkers.addLayer(marker);
+                        fieldMarkerLookup[rec.idpel] = marker;
+                    }
+
+                    return `
+                        <div class="field-item ${hasCoord ? '' : 'no-coord'}" onclick="focusFieldPin('${rec.idpel}')">
+                            <div class="field-item-top">
+                                <span class="field-item-id">${rec.idpel}</span>
+                                <span class="badge ${info.badgeClass}" style="font-size:10px; padding:2px 6px;">${info.expired ? '>6 Bln' : 'Aktif'}</span>
+                            </div>
+                            <div class="field-item-name">${nama}</div>
+                            <div class="field-item-meta">${tarifDaya} • ${rec.dateKey || '-'} ${hasCoord ? '• 📍 Ada Tikor' : '• ⚠️ Tanpa Tikor'}</div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            document.getElementById('fieldKpiTotal').textContent = filtered.length.toLocaleString('id-ID');
+            document.getElementById('fieldKpiPinned').textContent = pinnedCount.toLocaleString('id-ID');
+            document.getElementById('fieldKpiDate').textContent = dateFilter === 'ALL' ? 'Semua' : dateFilter;
+
+            if (bounds.length > 0) fieldMap.fitBounds(bounds, { padding: [36, 36], maxZoom: 16 });
+        }
+
+        function focusFieldPin(idpel) {
+            const marker = fieldMarkerLookup[idpel];
+            if (marker && fieldMap) {
+                fieldMap.setView(marker.getLatLng(), 17);
+                marker.openPopup();
+            }
+        }
+
+        function renderCheckedTable() {
+            const query = (document.getElementById('checkedSearchInput').value || '').toLowerCase();
+            const statusFilter = document.getElementById('checkedStatusFilter').value;
+            const entries = Object.entries(existingWOMap || {});
+
+            const emptyEl = document.getElementById('checkedEmptyState');
+            const containerEl = document.getElementById('checkedTableContainer');
+            const tbody = document.getElementById('checkedTableBody');
+
+            if (entries.length === 0) {
+                emptyEl.style.display = 'block';
+                containerEl.style.display = 'none';
+                return;
+            }
+
+            const filtered = entries.filter(([idpel]) => {
+                const info = getWOStatusInfo(idpel);
+                const matchSearch = idpel.toLowerCase().includes(query);
+                let matchStatus = true;
+                if (statusFilter === 'ACTIVE') matchStatus = !info.expired;
+                if (statusFilter === 'EXPIRED') matchStatus = info.expired;
+                return matchSearch && matchStatus;
+            });
+
+            emptyEl.style.display = 'none';
+            containerEl.style.display = 'block';
+
+            tbody.innerHTML = filtered.map(([idpel, val], idx) => {
+                const dateVal = (typeof val === 'object' && val !== null) ? val.tanggalWO : val;
+                const info = getWOStatusInfo(idpel);
+                const foto1 = `https://portalapp.iconpln.co.id/acmt/DisplayBlobServlet10?idpel=${idpel}&unitup=`;
+                const foto2 = `https://portalapp.iconpln.co.id/acmt/DisplayBlobServlet7?idpel=${idpel}&unitup=`;
+                return `
+                    <tr>
+                        <td>${idx + 1}</td>
+                        <td><b>${idpel}</b></td>
+                        <td>${dateVal || '-'}</td>
+                        <td style="text-align:center;"><span class="badge ${info.badgeClass}">${info.status}</span></td>
+                        <td style="text-align:center;">
+                            <button type="button" class="btn-foto" style="width:auto; padding:4px 10px; font-size:11px;" onclick="bukaPopupFoto('${foto1}', 'FotoACMT1')">Foto 1</button>
+                            <button type="button" class="btn-foto" style="width:auto; padding:4px 10px; font-size:11px;" onclick="bukaPopupFoto('${foto2}', 'FotoACMT2')">Foto 2</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function getWOStatusInfo(idpel) {
+            if (!existingWOMap || !existingWOMap.hasOwnProperty(idpel)) {
+                return { status: 'Belum WO', color: '#dc2626', badgeClass: 'badge-pending', isWO: false, expired: false };
+            }
+            let raw = existingWOMap[idpel];
+            let dateVal = (typeof raw === 'object' && raw !== null) ? raw.tanggalWO : raw;
+            let isExpired = false;
+            let woDate = parseWODateObj(dateVal);
+            if (woDate) {
+                let sixMonthsAgo = new Date();
+                sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
+                if (woDate < sixMonthsAgo) isExpired = true;
+            }
+            if (isExpired) {
+                return { status: 'Sudah WO (>6 Bln)', color: '#000000', badgeClass: 'badge-expired', isWO: true, expired: true };
+            }
+            return { status: 'Sudah WO', color: '#16a34a', badgeClass: 'badge-done', isWO: true, expired: false };
+        }
+
+        function parseCoordinate(val) {
+            if (val === undefined || val === null || val === '') return null;
+            let num = parseFloat(val);
+            if (isNaN(num)) return null;
+            if (Math.abs(num) > 180) {
+                let str = num.toString();
+                return str.startsWith("-") ? parseFloat(str.slice(0, 2) + "." + str.slice(2)) : parseFloat(str.slice(0, 3) + "." + str.slice(3));
+            }
+            return num;
+        }
+
+        function calculateSlope(arr) {
+            const n = arr.length;
+            if (n <= 1) return 0;
+            let sumX = 0, sumY = 0, sumXY = 0, sumX2 = 0;
+            for (let i = 0; i < n; i++) {
+                let x = i + 1, y = arr[i];
+                sumX += x; sumY += y; sumXY += x * y; sumX2 += x * x;
+            }
+            return (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
+        }
+
+        function checkContinuousDrop(trend) {
+            let is6Month = true;
+            for (let i = 1; i < trend.length; i++) {
+                if (trend[i] >= trend[i - 1]) { is6Month = false; break; }
+            }
+            if (is6Month && trend.length >= 6) return 'Turun 6 Bulan';
+            let n = trend.length;
+            if (n >= 4 && trend[n-1] < trend[n-2] && trend[n-2] < trend[n-3] && trend[n-3] < trend[n-4]) return 'Turun 3 Bulan';
+            return 'Normal';
+        }
+
+        function detectPatternAnalysis(trend, daya, avgKwh) {
+            let detected = [];
+            const maxVal = Math.max(...trend), minVal = Math.min(...trend);
+            let turns = 0;
+            for (let i = 1; i < trend.length - 1; i++) {
+                if ((trend[i] > trend[i-1] && trend[i] > trend[i+1]) || (trend[i] < trend[i-1] && trend[i] < trend[i+1])) turns++;
+            }
+            if (turns >= 3) detected.push('Sawtooth Pattern');
+            let firstHalf = (trend[0] + trend[1] + trend[2]) / 3;
+            let secondHalf = (trend[4] + trend[5] + trend[6]) / 3;
+            if (firstHalf > 1.4 * secondHalf && firstHalf > 40 && secondHalf < firstHalf * 0.7) detected.push('Step-Down Trend');
+            if (trend.includes(0) && trend.some(v => v > 0)) detected.push('Intermittent Zero');
+            let minIndex = trend.indexOf(minVal), lastVal = trend[trend.length - 1];
+            if (minIndex > 0 && minIndex < trend.length - 2 && lastVal > minVal * 1.3 && lastVal > trend[minIndex]) detected.push('Rebound Detected');
+            if (maxVal > 0 && maxVal <= 25 && avgKwh <= 20) detected.push('Rumah Kosong');
+            if (daya >= 2200 && avgKwh < 40) detected.push('Potensi Mismatch');
+            let range = maxVal - minVal;
+            if (avgKwh > 5 && range <= Math.max(3, avgKwh * 0.1)) detected.push('Flat Line');
+            return detected.length > 0 ? detected : ['Normal'];
+        }
+
+        function analyzeAnomalyAndScore(trend, daya, avgKwh, aveJn, permCT, analisaPatterns) {
+            let anomalies = [], summaryLabels = [], totalPct = 0;
+            const hasCT = permCT && permCT !== '-' && permCT.toUpperCase() !== 'NIHIL';
+            const recent5 = trend.slice(-5);
+            const maxSliding5 = recent5.length > 0 ? Math.max(...recent5) : 0;
+            const lastKwh = trend.length > 0 ? trend[trend.length - 1] : 0;
+            const dropKwh = maxSliding5 - lastKwh;
+            const dropPct = maxSliding5 > 0 ? (dropKwh / maxSliding5) * 100 : 0;
+
+            if (hasCT) {
+                totalPct += 15;
+                summaryLabels.push('Riwayat CT (+15%)');
+                anomalies.push(`<b>Riwayat Clear Tamper (${permCT}) (+15%):</b> Memiliki riwayat permintaan Clear Tamper.`);
+            }
+            if (dropKwh >= 200 && maxSliding5 > 0) {
+                totalPct += 40;
+                summaryLabels.push(`Deviasi Absolut (-${dropKwh.toFixed(0)} kWh)`);
+                anomalies.push(`<b>Deviasi Konsumsi Absolut Tinggi (+40%):</b> Penurunan konsumsi sebesar <b>${dropKwh.toFixed(1)} kWh/bulan</b> dibandingkan puncak konsumsi historis dalam 5 bulan terakhir (<b>${maxSliding5.toFixed(1)} kWh</b>) menjadi <b>${lastKwh.toFixed(1)} kWh</b>.`);
+            } else if (dropPct >= 30 && dropKwh >= 25 && maxSliding5 > 0) {
+                totalPct += 30;
+                summaryLabels.push(`Penurunan Signifikan (-${Math.round(dropPct)}%)`);
+                anomalies.push(`<b>Anomali Penurunan Konsumsi Signifikan (-${Math.round(dropPct)}%) (+30%):</b> Turun drastis dari konsumsi maksimum 5 bulan terakhir sebesar <b>${maxSliding5.toFixed(1)} kWh</b> menjadi <b>${lastKwh.toFixed(1)} kWh</b> (selisih <b>${dropKwh.toFixed(1)} kWh</b>).`);
+            }
+
+            let swingCount = 0, maxSwingPct = 0;
+            const recent12 = trend.slice(-12);
+            for (let i = 1; i < recent12.length; i++) {
+                const prev = recent12[i - 1], curr = recent12[i];
+                const diff = Math.abs(curr - prev), base = Math.max(prev, curr, 1), pct = (diff / base) * 100;
+                if (pct >= 35 && diff >= 30) { swingCount++; if (pct > maxSwingPct) maxSwingPct = pct; }
+            }
+            if (swingCount >= 2) {
+                totalPct += 20;
+                summaryLabels.push(`Fluktuasi Tinggi (${swingCount}x)`);
+                anomalies.push(`<b>Volatilitas Konsumsi Bulanan (+20%):</b> Terjadi <b>${swingCount} kali</b> perubahan naik-turun signifikan (&ge;35%) antar-bulan pada periode terakhir (perubahan terbesar ~<b>${Math.round(maxSwingPct)}%</b>).`);
+            }
+
+            let lowCount = recent5.filter(v => v <= 30).length;
+            if (hasCT && lowCount >= 1 && recent5.some(v => v > 30)) {
+                totalPct += 35;
+                summaryLabels.push('Pola Selang-Seling & CT');
+                anomalies.push(`<b>Pola Selang-Seling & Riwayat CT (+35%):</b> Terdeteksi bulan pemakaian rendah (&le;30 kWh) diselingi pemakaian normal + Riwayat Clear Tamper.`);
+            }
+            if (daya >= 2200 && aveJn < 40) {
+                totalPct += 15;
+                summaryLabels.push('Daya Besar Minim');
+                anomalies.push(`<b>Daya Besar Pemakaian Minim (+15%):</b> Daya <b>${daya.toLocaleString('id-ID')} VA</b> dengan Jam Nyala rendah (<b>${aveJn.toFixed(1)} Jam</b>).`);
+            }
+
+            const activePatterns = (analisaPatterns || []).filter(p => p !== 'Normal');
+            if (activePatterns.length > 0) {
+                const patternPct = Math.min(20, activePatterns.length * 10);
+                totalPct += patternPct;
+                summaryLabels.push(`Pola: ${activePatterns.join(', ')}`);
+                anomalies.push(`<b>Analisa Pola Pemakaian (${activePatterns.join(', ')}) (+${patternPct}%):</b> Pola historis menunjukkan karakteristik anomali yang teridentifikasi dari tren kWh.`);
+            }
+
+            const finalScore = Math.min(100, totalPct);
+            let scoreClass = 'score-low';
+            if (finalScore >= 70) scoreClass = 'score-high';
+            else if (finalScore >= 45) scoreClass = 'score-mid';
+
+            return {
+                score: finalScore, scoreClass,
+                summaryText: summaryLabels.length > 0 ? summaryLabels.join(', ') : 'Normal',
+                details: anomalies.length > 0 ? anomalies : ['Pemakaian relatif normal / tidak ditemukan anomali signifikan.']
+            };
+        }
+
+        document.getElementById('excelFile').addEventListener('change', async function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            document.getElementById('fileName').textContent = `Memproses: ${file.name}...`;
+            await fetchWOList();
+
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                const workbook = XLSX.read(new Uint8Array(evt.target.result), { type: 'array' });
+                const rawJson = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { defval: "" });
+                const headerKeys = Object.keys(rawJson[0] || {});
+                
+                let months = headerKeys
+                    .filter(key => /^(2024|2025|2026)[0-1][0-9]$/.test(key.toString()))
+                    .map(Number).sort((a, b) => a - b);
+                if (months.length > 25) months = months.slice(-25);
+                
+                const monthNames = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Ags", "Sep", "Okt", "Nov", "Des"];
+                window.chartLabelsGlobal = months.map(m => {
+                    let str = m.toString();
+                    return `${monthNames[parseInt(str.substring(4, 6)) - 1]} ${str.substring(2, 4)}`;
+                });
+
+                const dateSelect = document.getElementById('dateFilter');
+                const reversedMonths = [...months].reverse();
+                dateSelect.innerHTML = reversedMonths.map((m, idx) => {
+                    let str = m.toString();
+                    let label = `${monthNames[parseInt(str.substring(4, 6)) - 1]} ${str.substring(0, 4)}`;
+                    return `<option value="${m}" ${idx === 0 ? 'selected' : ''}>Periode: ${label}${idx === 0 ? ' (Terkini)' : ''}</option>`;
+                }).join('') + `<option value="ALL">Semua Periode</option>`;
+                latestPeriodValue = reversedMonths.length > 0 ? reversedMonths[0].toString() : 'ALL';
+
+                document.querySelectorAll('.col-monthly-header').forEach(el => el.remove());
+                const headerRata = document.getElementById('header-rata');
+                window.chartLabelsGlobal.forEach(label => {
+                    let th = document.createElement('th');
+                    th.className = 'col-monthly col-monthly-header';
+                    th.style.textAlign = 'right';
+                    th.innerText = label;
+                    headerRata.parentNode.insertBefore(th, headerRata);
+                });
+
+                globalData = rawJson.map(row => {
+                    let idpel = (row['IDPEL'] || row['idpel'] || '').toString().trim();
+                    let tarif = row['TARIF'] || row['tarif'] || '';
+                    let daya = parseFloat(row['DAYA'] || row['daya']) || 0;
+                    let permCT = (row['PERMINTAAN CT'] || row['permintaan ct'] || row['PERMINTAAN_CT'] || '-').toString().trim();
+                    
+                    let trendMap = {};
+                    let trend = months.map(m => {
+                        let val = parseFloat(row[m] || row[m.toString()] || 0) || 0;
+                        trendMap[m.toString()] = val;
+                        return val;
+                    });
+                    let totalKwh = trend.reduce((a, b) => a + b, 0);
+                    let avgKwh = totalKwh / (trend.length || 1);
+                    let aveJn = daya > 0 ? (avgKwh / daya) * 1000 : 0;
+                    
+                    let statusTrendline = calculateSlope(trend) < -2 ? 'Tren Negatif' : 'Normal';
+                    let statusDlpd = 'NORMAL';
+                    if (totalKwh === 0 || daya === 0) statusDlpd = 'MUTASI';
+                    else if (aveJn < 40) statusDlpd = '< 40 JN';
+                    else if (aveJn < 100) statusDlpd = '< 100 JN';
+
+                    let analisaPatterns = detectPatternAnalysis(trend, daya, Math.round(avgKwh));
+                    let anomalyResult = analyzeAnomalyAndScore(trend, daya, avgKwh, aveJn, permCT, analisaPatterns);
+                    let woInfo = getWOStatusInfo(idpel);
+
+                    return {
+                        IDPEL: idpel, NAMA: row['NAMA'] || row['nama'] || '',
+                        TARIF_DAYA: (tarif && daya) ? `${tarif}/${daya}VA` : (tarif || daya || '-'),
+                        DAYA: daya, PERMINTAAN_CT: permCT,
+                        LATITUDE: parseCoordinate(row['LAT'] || row['LATITUDE'] || row['lat']),
+                        LONGITUDE: parseCoordinate(row['LON'] || row['LONGITUDE'] || row['lon']),
+                        WO_INFO: woInfo, STATUS_WO: woInfo.status, IS_WO: woInfo.isWO,
+                        KWH_TREND: trend, KWH_MAP: trendMap,
+                        AVG_KWH: Math.round(avgKwh), TOTAL_KWH: totalKwh,
+                        AVE_JN: aveJn.toFixed(1), STATUS_TRENDLINE: statusTrendline,
+                        STATUS_DLPD: statusDlpd, STATUS_TURUN: checkContinuousDrop(trend),
+                        ANALISA_PATTERNS: analisaPatterns,
+                        SKOR_P2TL: anomalyResult.score, SKOR_CLASS: anomalyResult.scoreClass,
+                        ANOMALY_SUMMARY: anomalyResult.summaryText, ANOMALY_DETAILS: anomalyResult.details
+                    };
+                });
+
+                const uniqueDaya = [...new Set(globalData.map(d => d.DAYA))].filter(d => d > 0).sort((a,b) => a - b);
+                document.getElementById('dayaOptions').innerHTML = uniqueDaya.map(d => 
+                    `<label><input type="checkbox" class="daya-cb" value="${d}" onchange="filterData()"> ${d}</label>`
+                ).join('');
+
+                const uniqueCT = [...new Set(globalData.map(d => d.PERMINTAAN_CT))].filter(c => c && c !== '-').sort();
+                document.getElementById('ctOptions').innerHTML = uniqueCT.length > 0 
+                    ? uniqueCT.map(c => `<label><input type="checkbox" class="ct-cb" value="${c}" onchange="filterData()"> ${c}</label>`).join('')
+                    : `<div style="color:#94a3b8; font-size:12px; padding: 4px;">Data CT Tidak Ditemukan</div>`;
+
+                document.getElementById('fileName').textContent = `File Aktif: ${file.name} (${globalData.length.toLocaleString('id-ID')} baris)`;
+                document.getElementById('emptyState').style.display = 'none';
+                document.getElementById('tableContainer').style.display = 'block';
+                document.getElementById('paginationBar').style.display = 'flex';
+                
+                filterData();
+                renderCheckedTable();
+                populateFieldDateFilter();
+            };
+            reader.readAsArrayBuffer(file);
+        });
+
+        function filterData() {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            const filterDate = document.getElementById('dateFilter').value;
+            const filterWO = document.getElementById('statusFilter').value;
+
+            const analisaChecked = Array.from(document.querySelectorAll('.analisa-cb:checked')).map(cb => cb.value);
+            const trendChecked = Array.from(document.querySelectorAll('.trend-cb:checked')).map(cb => cb.value);
+            const dlpdChecked = Array.from(document.querySelectorAll('.dlpd-cb:checked')).map(cb => cb.value);
+            const turunChecked = Array.from(document.querySelectorAll('.turun-cb:checked')).map(cb => cb.value);
+            const kwhChecked = Array.from(document.querySelectorAll('.kwh-cb:checked')).map(cb => cb.value);
+            const dayaChecked = Array.from(document.querySelectorAll('.daya-cb:checked')).map(cb => parseFloat(cb.value));
+            const ctChecked = Array.from(document.querySelectorAll('.ct-cb:checked')).map(cb => cb.value);
+
+            filteredData = globalData.filter(item => {
+                const matchSearch = item.IDPEL.toLowerCase().includes(query) || item.NAMA.toLowerCase().includes(query);
+                const matchDate = filterDate === 'ALL' || (item.KWH_MAP && item.KWH_MAP[filterDate] !== undefined);
+                let matchWO = false;
+                if (filterWO === 'ALL') matchWO = true;
+                else if (filterWO === 'WO') matchWO = item.IS_WO && !item.WO_INFO.expired;
+                else if (filterWO === 'EXPIRED') matchWO = item.WO_INFO.expired;
+                else if (filterWO === 'PENDING') matchWO = !item.IS_WO;
+
+                let matchPct = true;
+                if (selectedPctFilter === 'HIGH') matchPct = item.SKOR_P2TL >= 70;
+                else if (selectedPctFilter === 'MID') matchPct = item.SKOR_P2TL >= 30 && item.SKOR_P2TL <= 69;
+                else if (selectedPctFilter === 'LOW') matchPct = item.SKOR_P2TL < 30;
+                
+                const matchAnalisa = analisaChecked.length === 0 || analisaChecked.some(p => item.ANALISA_PATTERNS.includes(p));
+                const matchTrend = trendChecked.length === 0 || trendChecked.includes(item.STATUS_TRENDLINE);
+                const matchDLPD = dlpdChecked.length === 0 || dlpdChecked.includes(item.STATUS_DLPD);
+                const matchTurun = turunChecked.length === 0 || turunChecked.includes(item.STATUS_TURUN);
+                const matchDaya = dayaChecked.length === 0 || dayaChecked.includes(item.DAYA);
+                const matchCT = ctChecked.length === 0 || ctChecked.includes(item.PERMINTAAN_CT);
+
+                let matchKwh = kwhChecked.length === 0;
+                if (!matchKwh) {
+                    matchKwh = kwhChecked.some(range => {
+                        if (range === '0-94') return item.AVG_KWH >= 0 && item.AVG_KWH <= 94;
+                        if (range === '94-157') return item.AVG_KWH > 94 && item.AVG_KWH <= 157;
+                        if (range === '157-219') return item.AVG_KWH > 157 && item.AVG_KWH <= 219;
+                        if (range === '219-331') return item.AVG_KWH > 219 && item.AVG_KWH <= 331;
+                        if (range === '331-609') return item.AVG_KWH > 331 && item.AVG_KWH <= 609;
+                        if (range === '609-1967') return item.AVG_KWH > 609 && item.AVG_KWH <= 1967;
+                        if (range === '1967-MAX') return item.AVG_KWH > 1967;
+                        return false;
+                    });
+                }
+
+                return matchSearch && matchDate && matchWO && matchPct && matchAnalisa && matchTrend && matchDLPD && matchTurun && matchDaya && matchKwh && matchCT;
+            });
+
+            currentPage = 1;
+            renderDashboard(filteredData, true);
+        }
+
+        function resetFilters() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('dateFilter').value = latestPeriodValue;
+            document.getElementById('statusFilter').value = 'ALL';
+            selectedPctFilter = 'ALL';
+            document.querySelectorAll('#pctSwitchGroup .pct-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.pct === 'ALL');
+            });
+            document.querySelectorAll('.analisa-cb, .trend-cb, .dlpd-cb, .turun-cb, .kwh-cb, .daya-cb, .ct-cb').forEach(cb => { cb.checked = false; });
+            document.querySelectorAll('.custom-select').forEach(details => { details.removeAttribute('open'); });
+            filterData();
+        }
+
+        function changePage(delta) {
+            const totalPages = Math.max(1, Math.ceil(filteredData.length / ROWS_PER_PAGE));
+            const newPage = currentPage + delta;
+            if (newPage >= 1 && newPage <= totalPages) { currentPage = newPage; renderTablePage(); }
+        }
+
+        function renderDashboard(data, resetZoom = false) {
+            mapMarkers.clearLayers();
+            let countWO = 0, countPending = 0, grandTotalKwh = 0, bounds = [];
+
+            data.forEach(item => {
+                if (item.IS_WO) countWO++; else countPending++;
+                grandTotalKwh += (item.TOTAL_KWH || 0);
+
+                if (item.LATITUDE && item.LONGITUDE) {
+                    const latLng = [item.LATITUDE, item.LONGITUDE];
+                    bounds.push(latLng);
+                    
+                    const marker = L.circleMarker(latLng, {
+                        renderer: canvasRenderer, radius: 6, fillColor: item.WO_INFO.color,
+                        color: '#ffffff', weight: 1, fillOpacity: 0.85
+                    });
+                    
+                    marker.bindPopup(() => {
+                        let woText = item.IS_WO
+                            ? (item.WO_INFO.expired
+                                ? `<div style="margin-top:10px; color:#000000; font-weight:bold; text-align:center;">✓ WO Kadaluarsa (&gt;6 Bln)</div>`
+                                : `<div style="margin-top:10px; color:#16a34a; font-weight:bold; text-align:center;">✓ Sudah Terbit WO</div>`)
+                            : `<button class="btn-wo" id="btn-${item.IDPEL}" onclick="terbitkanWO('${item.IDPEL}')">📌 Terbitkan WO</button>`;
+
+                        const anomalyItems = item.ANOMALY_DETAILS.map(d => `<li>${d}</li>`).join('');
+                        const foto1Url = `https://portalapp.iconpln.co.id/acmt/DisplayBlobServlet10?idpel=${item.IDPEL}&unitup=`;
+                        const foto2Url = `https://portalapp.iconpln.co.id/acmt/DisplayBlobServlet7?idpel=${item.IDPEL}&unitup=`;
+
+                        return `
+                            <div class="popup-container">
+                                <div class="popup-header">
+                                    <div>
+                                        <div class="popup-title">${item.NAMA}</div>
+                                        <div class="popup-info"><b>IDPEL:</b> ${item.IDPEL} | <b>Tarif/Daya:</b> ${item.TARIF_DAYA}<br/><b>JN:</b> ${item.AVE_JN} | <b>DLPD:</b> ${item.STATUS_DLPD} | <b>CT:</b> ${item.PERMINTAAN_CT}</div>
+                                    </div>
+                                    <div class="popup-score-card ${item.SKOR_CLASS}">
+                                        <div class="popup-score-label">INDIKASI P2TL</div>
+                                        <div class="popup-score-val">${item.SKOR_P2TL}%</div>
+                                    </div>
+                                </div>
+                                <div class="anomaly-box ${item.SKOR_P2TL >= 70 ? 'high' : ''}">
+                                    <div class="anomaly-title">Hasil Analisa Anomali &amp; Pola Konsumsi:</div>
+                                    <ul>${anomalyItems}</ul>
+                                </div>
+                                <div class="acmt-photo-grid">
+                                    <button type="button" class="btn-foto" onclick="bukaPopupFoto('${foto1Url}', 'FotoACMT1')">📷 Lihat Foto 1</button>
+                                    <button type="button" class="btn-foto" onclick="bukaPopupFoto('${foto2Url}', 'FotoACMT2')">📷 Lihat Foto 2</button>
+                                </div>
+                                <div class="chart-box"><canvas class="popup-chart" data-idpel="${item.IDPEL}"></canvas></div>
+                                ${woText}
+                            </div>
+                        `;
+                    }, { maxWidth: 500, minWidth: 450 });
+                    
+                    mapMarkers.addLayer(marker);
+                }
+            });
+
+            document.getElementById('kpiTotal').textContent = data.length.toLocaleString('id-ID');
+            document.getElementById('kpiWO').textContent = countWO.toLocaleString('id-ID');
+            document.getElementById('kpiPending').textContent = countPending.toLocaleString('id-ID');
+            document.getElementById('kpiKwh').textContent = grandTotalKwh.toLocaleString('id-ID');
+            document.getElementById('badgeMapsCount').textContent = data.length.toLocaleString('id-ID');
+
+            if (resetZoom && bounds.length > 0) map.fitBounds(bounds, { padding: [30, 30] });
+            renderTablePage();
+        }
+
+        function renderTablePage() {
+            const tableBody = document.getElementById('tableBody');
+            const totalItems = filteredData.length;
+            const totalPages = Math.max(1, Math.ceil(totalItems / ROWS_PER_PAGE));
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const startIdx = (currentPage - 1) * ROWS_PER_PAGE;
+            const endIdx = Math.min(startIdx + ROWS_PER_PAGE, totalItems);
+            const pageData = filteredData.slice(startIdx, endIdx);
+            const fragment = document.createDocumentFragment();
+
+            pageData.forEach(item => {
+                const trendCells = isMonthlyHidden ? '' : item.KWH_TREND.map(val => `<td class="col-monthly" style="text-align:right;">${val.toLocaleString('id-ID')}</td>`).join('');
+                const badgeTrend = item.STATUS_TRENDLINE === 'Tren Negatif' ? `<span class="badge badge-danger">Tren Negatif</span>` : `<span class="badge badge-neutral">Normal</span>`;
+                let badgeDlpdClass = 'badge-neutral';
+                if (item.STATUS_DLPD === '< 40 JN') badgeDlpdClass = 'badge-danger';
+                else if (item.STATUS_DLPD === '< 100 JN') badgeDlpdClass = 'badge-warning';
+                else if (item.STATUS_DLPD === 'MUTASI') badgeDlpdClass = 'badge-info';
+                const badgeTurun = item.STATUS_TURUN !== 'Normal' ? `<span class="badge badge-danger">${item.STATUS_TURUN}</span>` : `<span class="badge badge-neutral">Stabil</span>`;
+                const badgeAnalisaHtml = item.ANALISA_PATTERNS.map(p => p === 'Normal' ? `<span class="badge badge-neutral">Normal</span>` : `<span class="badge badge-pattern">${p}</span>`).join(' ');
+
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td><b>${item.IDPEL}</b></td><td>${item.NAMA}</td><td>${item.TARIF_DAYA}</td>
+                    <td style="text-align:center;"><b>${item.PERMINTAAN_CT}</b></td>
+                    ${trendCells}
+                    <td style="text-align:right;"><b>${(item.AVG_KWH || 0).toLocaleString('id-ID')}</b></td>
+                    <td style="text-align:right;"><b>${item.AVE_JN}</b></td>
+                    <td style="text-align:center;"><span class="score-badge ${item.SKOR_CLASS}">${item.SKOR_P2TL}%</span></td>
+                    <td style="text-align:center;">${badgeTrend}</td>
+                    <td style="text-align:center;"><span class="badge ${badgeDlpdClass}">${item.STATUS_DLPD}</span></td>
+                    <td style="text-align:center;">${badgeTurun}</td>
+                    <td style="text-align:center;">${badgeAnalisaHtml}</td>
+                    <td title="${item.ANOMALY_DETAILS.map(d => d.replace(/<[^>]+>/g, '')).join(' | ')}">${item.ANOMALY_SUMMARY}</td>
+                    <td style="text-align:center;"><span class="badge ${item.WO_INFO.badgeClass}">${item.STATUS_WO}</span></td>
+                `;
+                fragment.appendChild(row);
+            });
+
+            tableBody.innerHTML = '';
+            tableBody.appendChild(fragment);
+            document.getElementById('pageInfo').textContent = totalItems === 0 ? 'Menampilkan 0 data' : `Menampilkan ${(startIdx + 1).toLocaleString('id-ID')} - ${endIdx.toLocaleString('id-ID')} dari ${totalItems.toLocaleString('id-ID')} data`;
+            document.getElementById('pageNumber').textContent = `Hal ${currentPage} / ${totalPages}`;
+            document.getElementById('btnPrevPage').disabled = currentPage <= 1;
+            document.getElementById('btnNextPage').disabled = currentPage >= totalPages;
+        }
+
+        async function terbitkanWO(idpel) {
+            const target = globalData.find(d => d.IDPEL.toString() === idpel.toString());
+            if (!target || !confirm(`Kirim data IDPEL ${idpel} beserta tikor ke Google Sheets?`)) return;
+
+            const btn = document.getElementById(`btn-${idpel}`);
+            if (btn) { btn.disabled = true; btn.textContent = "Menerbitkan..."; }
+
+            try {
+                const formData = new URLSearchParams();
+                formData.append('idpel', target.IDPEL);
+                formData.append('nama', target.NAMA);
+                formData.append('tarifDaya', target.TARIF_DAYA);
+                formData.append('avgKwh', target.AVG_KWH);
+                formData.append('lat', target.LATITUDE !== null ? target.LATITUDE : '');
+                formData.append('lon', target.LONGITUDE !== null ? target.LONGITUDE : '');
+                formData.append('tikor', (target.LATITUDE !== null && target.LONGITUDE !== null) ? `${target.LATITUDE}, ${target.LONGITUDE}` : '');
+
+                const response = await fetch(scriptURL, { method: 'POST', body: formData });
+                const resData = await response.json();
+                
+                if (resData.status === 'success') {
+                    const tgl = resData.tanggalWO || new Date().toISOString();
+                    existingWOMap[idpel.toString()] = tgl;
+                    woRecords.unshift({
+                        idpel: idpel.toString(),
+                        tanggalWO: tgl,
+                        dateKey: formatDateKey(tgl),
+                        nama: target.NAMA,
+                        tarifDaya: target.TARIF_DAYA,
+                        avgKwh: target.AVG_KWH,
+                        lat: target.LATITUDE,
+                        lon: target.LONGITUDE
+                    });
+                    updateCheckedBadge();
+                    populateFieldDateFilter();
+
+                    let updatedWO = getWOStatusInfo(idpel.toString());
+                    target.WO_INFO = updatedWO;
+                    target.STATUS_WO = updatedWO.status;
+                    target.IS_WO = true;
+
+                    renderDashboard(filteredData, false);
+                    renderCheckedTable();
+                    if (fieldMap) renderFieldMap();
+                    alert(`Berhasil menerbitkan WO + tikor untuk ${idpel}!`);
+                } else {
+                    throw new Error(resData.message || "Gagal di server spreadsheet");
+                }
+            } catch (err) {
+                alert("Terjadi kesalahan: " + err.message);
+                if (btn) { btn.disabled = false; btn.textContent = "📌 Terbitkan WO"; }
+            }
+        }
+
+        async function refreshWOData() {
+            const btns = [
+                document.getElementById('btnRefreshWO'),
+                document.getElementById('btnRefreshChecked'),
+                document.getElementById('btnRefreshField')
+            ];
+            btns.forEach(b => { if (b) { b.disabled = true; b.dataset.orig = b.innerHTML; b.innerHTML = '⏳ Menyelaraskan...'; } });
+
+            await fetchWOList();
+
+            if (globalData && globalData.length > 0) {
+                globalData = globalData.map(item => {
+                    let woInfo = getWOStatusInfo(item.IDPEL);
+                    return { ...item, WO_INFO: woInfo, STATUS_WO: woInfo.status, IS_WO: woInfo.isWO };
+                });
+                filterData();
+            }
+            renderCheckedTable();
+            populateFieldDateFilter();
+            if (fieldMap) renderFieldMap();
+
+            btns.forEach(b => { if (b) { b.disabled = false; b.innerHTML = b.dataset.orig; } });
+            alert('Sinkronisasi data WO dari server selesai!');
+        }
+
+        window.onload = initMap;
+    </script>
+</body>
+</html>

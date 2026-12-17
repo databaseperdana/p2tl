@@ -220,7 +220,56 @@
         .field-item-id { font-weight: 700; font-size: 13px; color: #0f172a; }
         .field-item-name { font-size: 12px; color: #334155; font-weight: 600; margin-bottom: 2px; }
         .field-item-meta { font-size: 11px; color: #64748b; }
+
+        /* Wrapper Maps P2TL Lapangan + Tombol Fullscreen */
+        .field-map-wrap {
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
         #fieldMap { height: 620px; width: 100%; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); z-index: 1; }
+        .btn-full-map {
+            position: absolute;
+            top: 10px;
+            left: 52px;
+            z-index: 1000;
+            background: #0f172a;
+            color: #fde047;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 8px;
+            padding: 7px 12px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.3);
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.15s ease;
+        }
+        .btn-full-map:hover {
+            background: #1e293b;
+        }
+
+        /* Mode Full Maps Aktif (Menutupi seluruh layar HP / Desktop) */
+        .field-map-wrap.is-fullscreen {
+            position: fixed !important;
+            inset: 0 !important;
+            width: 100vw !important;
+            height: 100vh !important;
+            z-index: 9999 !important;
+            background: #0f172a;
+        }
+        .field-map-wrap.is-fullscreen #fieldMap {
+            height: 100vh !important;
+            width: 100vw !important;
+            border-radius: 0 !important;
+        }
+        .field-map-wrap.is-fullscreen .btn-full-map {
+            background: #ef4444;
+            color: #ffffff;
+            border-color: #ffffff;
+        }
 
         .card { background: #fff; border-radius: 8px; padding: 18px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
         
@@ -566,14 +615,14 @@
 </head>
 <body>
 
-    <!-- Sidebar Navigasi -->
+    <!-- Sidebar Navigasi (Default: Diperkecil / Collapsed) -->
     <aside class="sidebar collapsed" id="sidebar">
         <div>
             <div class="sidebar-brand">
                 <div class="brand-icon">⚖️</div>
                 <div class="brand-text">
                     <div class="brand-title">P2TL Monitor</div>
-                    <div class="brand-sub">PLN KANTOR PUSAT</div>
+                    <div class="brand-sub">UP3 P. Bun / NGB</div>
                 </div>
             </div>
 
@@ -593,7 +642,7 @@
 
         <div class="sidebar-footer">
             <button class="collapse-btn" onclick="toggleSidebar()" title="Perkecil / Perbesar Menu">
-                <span class="collapse-label">MENU</span>
+                <span class="collapse-label">Perkecil Menu</span>
                 <span id="collapseArrow">›</span>
             </button>
         </div>
@@ -817,11 +866,11 @@
                             <option value="EXPIRED">Sudah WO (&gt;6 Bln)</option>
                         </select>
                         <button class="btn-refresh" id="btnRefreshChecked" onclick="refreshWOData()">
-                            🔄 Muat Ulang Spreadsheet
+                            🔄 Muat Ulang Database
                         </button>
                     </div>
 
-                    <div id="checkedEmptyState">Belum ada data dari spreadsheet. Klik "Muat Ulang Spreadsheet" untuk menarik data terbaru.</div>
+                    <div id="checkedEmptyState">Belum ada data dari database. Klik "Muat Ulang Database" untuk menarik data terbaru.</div>
 
                     <div class="table-responsive" id="checkedTableContainer" style="display:none; max-height: 580px;">
                         <table>
@@ -873,7 +922,12 @@
                     </div>
                 </aside>
 
-                <div id="fieldMap"></div>
+                <div class="field-map-wrap" id="fieldMapWrap">
+                    <button type="button" class="btn-full-map" id="btnFullMap" onclick="toggleFieldFullMap()">
+                        ⛶ Full Maps
+                    </button>
+                    <div id="fieldMap"></div>
+                </div>
             </div>
         </div>
 
@@ -911,6 +965,34 @@
             });
             filterData();
         }
+
+        function toggleFieldFullMap() {
+            const wrap = document.getElementById('fieldMapWrap');
+            const btn = document.getElementById('btnFullMap');
+            const isFull = wrap.classList.toggle('is-fullscreen');
+
+            if (isFull) {
+                btn.innerHTML = '✖ Keluar Full Maps';
+                document.body.style.overflow = 'hidden';
+            } else {
+                btn.innerHTML = '⛶ Full Maps';
+                document.body.style.overflow = '';
+            }
+
+            if (fieldMap) {
+                setTimeout(() => fieldMap.invalidateSize(), 150);
+            }
+        }
+
+        // Otomatis keluar dari Full Maps jika menekan tombol Esc di keyboard
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                const wrap = document.getElementById('fieldMapWrap');
+                if (wrap && wrap.classList.contains('is-fullscreen')) {
+                    toggleFieldFullMap();
+                }
+            }
+        });
 
         // Switch Mode Atas (Analisa Data dengan PIN "123" vs Maps P2TL Lapangan)
         function switchMode(mode) {
